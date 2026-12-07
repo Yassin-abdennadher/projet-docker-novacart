@@ -76,6 +76,10 @@ Bash et `curl`.
 Si `PROXY_PORT` n'est pas `80`, indiquez l'URL correspondante, par exemple
 `BASE_URL=http://localhost:8080 bash ./test.sh`.
 
+Le résultat de l'exécution de `test.sh` et les étapes de démonstration orale sont consignés dans
+[docs/test-resultat.md](docs/test-resultat.md). La sortie complète du test est conservée dans
+`docs/test-sortie.txt`.
+
 Pour arrêter les conteneurs en conservant les données :
 
 ```bash
