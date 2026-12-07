@@ -1,0 +1,58 @@
+# Environnement de PRODUCTION (à combiner avec docker-compose.yml, SANS le fichier override) :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Images figées (tags précis), redémarrage automatique, limites de ressources,
+# aucun port interne exposé (seul le proxy publie le port 80), mot de passe via Docker secret.
+
+services:
+  proxy:
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+  app:
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DB_PASSWORD: !reset null            # plus de mot de passe en clair dans l'environnement
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: !reset null
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  cache:
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 96M
+
+# Secret Compose alimenté depuis la variable DB_PASSWORD du fichier .env (non versionné).
+# Il est monté dans les conteneurs sous /run/secrets/db_password (jamais dans une image).
+secrets:
+  db_password:
+    environment: DB_PASSWORD
