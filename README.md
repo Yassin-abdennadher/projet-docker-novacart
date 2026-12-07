@@ -62,12 +62,43 @@ cp .env.example .env
 docker compose up -d --build
 docker compose ps
 
-# 4. Vérifier
+# 4. Vérifier l'état de la pile et l'API
 curl http://localhost/health
+
+# 5. Lancer les vérifications fonctionnelles et de persistance
+bash ./test.sh
 ```
 
-> Les commandes pour les environnements **développement / production**, le script `./test.sh`
-> et l'arrêt/nettoyage seront documentés ici : **À compléter** (voir §6).
+Le script `test.sh` démarre la pile, vérifie l'API, le cache Redis et le compteur de visites,
+crée un article de preuve, détruit puis recrée tous les conteneurs et vérifie que l'article est
+toujours présent. Il arrête ensuite la pile en conservant le volume `db_data`. Le script requiert
+Bash et `curl`.
+Si `PROXY_PORT` n'est pas `80`, indiquez l'URL correspondante, par exemple
+`BASE_URL=http://localhost:8080 bash ./test.sh`.
+
+Pour arrêter les conteneurs en conservant les données :
+
+```bash
+docker compose down
+```
+
+Pour supprimer aussi les données persistantes (action irréversible) :
+
+```bash
+docker compose down --volumes
+```
+
+### Supervision
+
+Les quatre services ont un `HEALTHCHECK`. `docker compose ps` affiche leur état de santé ;
+`docker compose logs -f` permet de suivre les journaux. Le script `monitor.sh` rafraîchit l'état
+des conteneurs toutes les cinq secondes (arrêt avec `Ctrl+C`) :
+
+```bash
+bash ./monitor.sh
+```
+
+Pour suivre un seul service : `docker compose logs -f app` (remplacer `app` par `proxy`, `db` ou `cache`).
 
 ## 4. Choix techniques (base)
 
@@ -101,6 +132,8 @@ curl http://localhost/health
 ├── docker-compose.prod.yml       # production          (à venir)
 ├── .env.example
 ├── .gitignore / .dockerignore
+├── monitor.sh             # supervision des états de santé Compose
+├── test.sh                # vérifications API, cache et persistance
 └── README.md
 ```
 
@@ -114,7 +147,11 @@ curl http://localhost/health
 
 ## 7. Difficultés rencontrées et solutions
 
-*À compléter par le groupe.*
+| Difficulté | Solution |
+|---|---|
+| L'application peut démarrer avant que PostgreSQL ou Redis accepte les connexions. | Contrôles de santé Compose, dépendances `service_healthy` et reconnexion avec tentatives dans l'application. |
+| Les données PostgreSQL disparaissent si elles restent dans le système de fichiers éphémère d'un conteneur. | Volume nommé `db_data`, vérifié par `test.sh` après destruction et recréation de toute la pile. |
+| Une panne d'un service peut être difficile à repérer. | `HEALTHCHECK` sur chaque service, `docker compose ps` et suivi des journaux avec `docker compose logs -f`. |
 
 ## 8. Sources
 
