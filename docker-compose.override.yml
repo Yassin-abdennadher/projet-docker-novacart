@@ -1,0 +1,25 @@
+# Environnement de DÉVELOPPEMENT (chargé automatiquement par `docker compose up`).
+# Code monté en volume (rechargement auto), ports exposés pour le débogage.
+
+services:
+  app:
+    command: ["node", "--watch", "src/server.js"]
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./app/src:/usr/src/app/src
+    ports:
+      - "${APP_DEBUG_PORT:-3000}:3000"      # accès direct à l'API (débogage)
+
+  db:
+    ports:
+      - "${DB_DEBUG_PORT:-5432}:5432"      # accès direct à PostgreSQL (psql, DBeaver...)
+
+  cache:
+    ports:
+      - "${CACHE_DEBUG_PORT:-6379}:6379"      # accès direct à Redis (redis-cli)
+
+networks:
+  private:
+    # En dev uniquement : un réseau "internal" ne permet pas de publier des ports.
+    internal: false
